@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Transaction } from "../types";
+import { uploadTransactions, fetchTransactions } from "../@api/sync";
 import { RATE_PER_COOK } from "../utils/constants";
 import { formatDate } from "../utils/dateHelpers";
 
@@ -21,7 +22,8 @@ interface WalletStoreState {
   balance: number;
   transactions: Transaction[];
   ratePerCook: number;
-  addEarning: (amount: number, date: string) => void;
+  addEarning: (amount: number, date: string, userId?: string) => Promise<void>;
+  fetchAndSetTransactions: (userId: string) => Promise<void>;
   cashOut: () => void;
   getMonthlyTotal: (year: number, month: number) => number;
   getAllTimeEarnings: () => number;
@@ -34,7 +36,7 @@ export const useWalletStore = create<WalletStoreState>()(
       transactions: [],
       ratePerCook: RATE_PER_COOK,
 
-      addEarning: (amount: number, date: string) => {
+      addEarning: async (amount: number, date: string, userId?: string) => {
         const newTransaction: Transaction = {
           id: `earn-${Date.now()}`,
           type: "cook",
@@ -47,6 +49,33 @@ export const useWalletStore = create<WalletStoreState>()(
           balance: state.balance + amount,
           transactions: [newTransaction, ...state.transactions],
         }));
+
+        // Sync to Supabase in background if userId present
+        if (userId) {
+          try {
+            const result = await uploadTransactions(userId, [newTransaction]);
+            console.log("Supabase uploadTransactions result:", result);
+            if (result.error) {
+              console.error("Supabase uploadTransactions error:", result.error);
+            }
+          } catch (e) {
+            // Keep local data even if upload fails (offline support)
+            console.warn("Failed to sync transaction to Supabase:", e);
+          }
+        }
+      },
+
+      fetchAndSetTransactions: async (userId: string) => {
+        try {
+          const { data } = await fetchTransactions(userId);
+          if (data)
+            set({
+              transactions: data,
+              balance: data.reduce((sum, t) => sum + t.amount, 0),
+            });
+        } catch (e) {
+          // Optionally handle error
+        }
       },
 
       cashOut: () => {

@@ -46,8 +46,8 @@ export default function WalletScreen() {
               <View style={styles.walletBorder}>
                 <View style={styles.walletContent}>
                   <Text style={styles.balanceLabel}>Available Balance</Text>
-                  <Text style={styles.balanceValue}>R{balance}</Text>
-                  <Text style={styles.rateText}>R{ratePerCook} per cook</Text>
+                  <Text style={styles.balanceValue}>Rs.{balance}</Text>
+                  <Text style={styles.rateText}>Rs.{ratePerCook} per cook</Text>
                 </View>
               </View>
             </LinearGradient>

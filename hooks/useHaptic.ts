@@ -1,41 +1,18 @@
-import * as Haptics from "expo-haptics";
+// Haptic feedback is disabled app-wide.
+// To re-enable, uncomment the Haptics imports and function bodies below.
+
+// import * as Haptics from "expo-haptics";
+
+const noop = () => {};
 
 export function useHaptic() {
-  const light = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-  };
-
-  const medium = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-  };
-
-  const heavy = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-  };
-
-  const success = () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-  };
-
-  const warning = () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-  };
-
-  const error = () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-  };
-
-  const selection = () => {
-    Haptics.selectionAsync();
-  };
-
   return {
-    light,
-    medium,
-    heavy,
-    success,
-    warning,
-    error,
-    selection,
+    light: noop,
+    medium: noop,
+    heavy: noop,
+    success: noop,
+    warning: noop,
+    error: noop,
+    selection: noop,
   };
 }

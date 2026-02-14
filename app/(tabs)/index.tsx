@@ -1,4 +1,7 @@
-import React, { useEffect } from "react";
+import { generateCurrentCode } from "../../utils/codeGenerator";
+import React, { useEffect, useRef } from "react";
+import { useAuthStore } from "../../store/useAuthStore";
+import { supabase } from "../../@api/supabaseClient";
 import { StyleSheet, ScrollView, View, Text } from "react-native";
 import { Animated } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -57,6 +60,47 @@ export default function HomeScreen() {
   const getTotalCooked = useCookStore((state) => state.getTotalCooked);
   const getRecentEntries = useCookStore((state) => state.getRecentEntries);
   const getMonthlyTotal = useWalletStore((state) => state.getMonthlyTotal);
+  const fetchAndSetCookEntries = useCookStore(
+    (state) => state.fetchAndSetCookEntries,
+  );
+  const fetchAndSetTransactions = useWalletStore(
+    (state) => state.fetchAndSetTransactions,
+  );
+
+  // Auth rehydration logic
+  const setUser = useAuthStore((state) => state.setUser);
+  const clearAuth = useAuthStore((state) => state.clearAuth);
+
+  useEffect(() => {
+    // On mount, check for existing Supabase session and update Zustand
+    let mounted = true;
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (mounted) {
+        if (session?.user) {
+          setUser(session.user);
+          // Fetch data from Supabase on startup
+          fetchAndSetCookEntries(session.user.id);
+          fetchAndSetTransactions(session.user.id);
+        } else {
+          clearAuth();
+        }
+      }
+    });
+    // Listen for auth state changes
+    const { data: listener } = supabase.auth.onAuthStateChange(
+      (event, session) => {
+        if (session?.user) {
+          setUser(session.user);
+        } else {
+          clearAuth();
+        }
+      },
+    );
+    return () => {
+      mounted = false;
+      listener?.subscription.unsubscribe();
+    };
+  }, [setUser, clearAuth]);
 
   const card1Style = useAnimatedEntry(0);
   const card2Style = useAnimatedEntry(100);
@@ -79,6 +123,55 @@ export default function HomeScreen() {
     });
   };
 
+  const user = useAuthStore((state) => state.user);
+
+  // Helper to get short name (max 7 chars + ...)
+  const getShortName = (nameOrEmail: string) => {
+    if (!nameOrEmail) return "";
+    return nameOrEmail.length > 7
+      ? nameOrEmail.slice(0, 7) + "..."
+      : nameOrEmail;
+  };
+
+  // Greeting fade-in animation
+  const greetingOpacity = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(greetingOpacity, {
+      toValue: 1,
+      duration: 700,
+      useNativeDriver: true,
+    }).start();
+  }, []);
+
+  // Admin code display: live update
+  const [adminCode, setAdminCode] = React.useState(() => generateCurrentCode());
+  useEffect(() => {
+    if (user?.email !== "sandeshchhetri5677@gmail.com") return;
+    const update = () => setAdminCode(generateCurrentCode());
+    update();
+    const interval = setInterval(update, 1000);
+    return () => clearInterval(interval);
+  }, [user?.email]);
+
+  // Staggered fade-in for activity items
+  const activityOpacities = useRef(
+    recentEntries.map(() => new Animated.Value(0)),
+  ).current;
+  useEffect(() => {
+    if (recentEntries.length > 0) {
+      Animated.stagger(
+        120,
+        activityOpacities.map((opacity) =>
+          Animated.timing(opacity, {
+            toValue: 1,
+            duration: 400,
+            useNativeDriver: true,
+          }),
+        ),
+      ).start();
+    }
+  }, [recentEntries, activityOpacities]);
+
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView
@@ -87,10 +180,31 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* Greeting */}
-        <View style={styles.greetingContainer}>
-          <Text style={styles.greeting}>Hello! 👋</Text>
+        <Animated.View
+          style={[styles.greetingContainer, { opacity: greetingOpacity }]}
+        >
+          <Text style={styles.greeting}>
+            {user
+              ? ` ${getShortName(user.user_metadata?.name || user.email)} 👋`
+              : "Hello! 👋"}
+          </Text>
           <Text style={styles.date}>{formatDisplayDate(new Date())}</Text>
-        </View>
+          {/* Show code for admin user */}
+          {user?.email === "sandeshchhetri5677@gmail.com" && (
+            <View style={{ marginTop: 8, alignItems: "center" }}>
+              <Text
+                style={{
+                  fontSize: 16,
+                  color: COLORS.primary,
+                  fontFamily: "Syne_700Bold",
+                  letterSpacing: 2,
+                }}
+              >
+                Code: {adminCode}
+              </Text>
+            </View>
+          )}
+        </Animated.View>
 
         {/* Earnings Card */}
         <AnimatedCard style={styles.earningsCard} animatedStyle={card1Style}>
@@ -102,7 +216,7 @@ export default function HomeScreen() {
               <Feather name="trending-up" size={24} color={COLORS.secondary} />
               <Text style={styles.earningsLabel}>This Month</Text>
             </View>
-            <AnimatedCounter value={monthEarnings} prefix="R" />
+            <AnimatedCounter value={monthEarnings} prefix="Rs." />
             <Text style={styles.earningsSubtext}>Total Earnings</Text>
           </LinearGradient>
         </AnimatedCard>
@@ -155,15 +269,34 @@ export default function HomeScreen() {
           <AnimatedCard style={styles.activityCard} animatedStyle={card4Style}>
             <Text style={styles.activityTitle}>Recent Activity</Text>
             {recentEntries.map((entry, index) => (
-              <View key={entry.id} style={styles.activityItem}>
-                <View style={styles.activityDot} />
-                <View style={styles.activityInfo}>
-                  <Text style={styles.activityDate}>
-                    {formatDisplayDate(new Date(entry.date))}
-                  </Text>
-                  <Text style={styles.activityAmount}>+R{entry.amount}</Text>
+              <Animated.View
+                key={entry.id}
+                style={{
+                  opacity: activityOpacities[index] || 1,
+                  transform: [
+                    {
+                      translateY: activityOpacities[index]
+                        ? activityOpacities[index].interpolate({
+                            inputRange: [0, 1],
+                            outputRange: [20, 0],
+                          })
+                        : 0,
+                    },
+                  ],
+                }}
+              >
+                <View style={styles.activityItem}>
+                  <View style={styles.activityDot} />
+                  <View style={styles.activityInfo}>
+                    <Text style={styles.activityDate}>
+                      {formatDisplayDate(new Date(entry.date))}
+                    </Text>
+                    <Text style={styles.activityAmount}>
+                      +Rs.{entry.amount}
+                    </Text>
+                  </View>
                 </View>
-              </View>
+              </Animated.View>
             ))}
           </AnimatedCard>
         )}

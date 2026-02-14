@@ -2,14 +2,11 @@ import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { COLORS } from "../../utils/constants";
-import { useHaptic } from "../../hooks/useHaptic";
 
 interface MonthHeaderProps {
-  month: number;
-  year: number;
+  monthYearLabel: string;
   onPrevious: () => void;
   onNext: () => void;
-  monthYearLabel: string;
 }
 
 export function MonthHeader({
@@ -17,27 +14,15 @@ export function MonthHeader({
   onPrevious,
   onNext,
 }: MonthHeaderProps) {
-  const haptic = useHaptic();
-
-  const handlePrevious = () => {
-    haptic.light();
-    onPrevious();
-  };
-
-  const handleNext = () => {
-    haptic.light();
-    onNext();
-  };
-
   return (
     <View style={styles.container}>
-      <TouchableOpacity onPress={handlePrevious} style={styles.button}>
+      <TouchableOpacity onPress={onPrevious} style={styles.button}>
         <Feather name="chevron-left" size={24} color={COLORS.textPrimary} />
       </TouchableOpacity>
 
       <Text style={styles.monthText}>{monthYearLabel}</Text>
 
-      <TouchableOpacity onPress={handleNext} style={styles.button}>
+      <TouchableOpacity onPress={onNext} style={styles.button}>
         <Feather name="chevron-right" size={24} color={COLORS.textPrimary} />
       </TouchableOpacity>
     </View>

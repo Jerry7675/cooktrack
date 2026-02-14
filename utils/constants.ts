@@ -1,6 +1,6 @@
-export const RATE_PER_COOK = 95; // Amount earned per cook (adjust as needed)
+export const RATE_PER_COOK = 96; // Amount earned per cook (adjust as needed)
 export const CODE_WINDOW_MINUTES = 5; // How often the code refreshes
-export const SHARED_SECRET = "cooktrack-secret-2024"; // Change this to something private
+export const SHARED_SECRET = "hello"; // Change this to something private
 export const APP_NAME = "CookTrack";
 
 export const COLORS = {

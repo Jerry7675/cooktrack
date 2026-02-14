@@ -79,3 +79,5 @@ ios/Pods/
 
 expo-env.d.ts
 # @end expo-cli
+
+android/*

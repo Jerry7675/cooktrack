@@ -9,7 +9,6 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import { Animated } from "react-native";
 import { COLORS } from "../../utils/constants";
-import { useHaptic } from "../../hooks/useHaptic";
 
 const AnimatedTouchable = Animated.createAnimatedComponent(TouchableOpacity);
 
@@ -19,7 +18,7 @@ interface GradientButtonProps {
   loading?: boolean;
   disabled?: boolean;
   style?: ViewStyle;
-  gradientColors?: string[];
+  gradientColors?: [string, string, ...string[]];
 }
 
 export function GradientButton({
@@ -31,7 +30,6 @@ export function GradientButton({
   gradientColors = [COLORS.primary, "#FF8C42"],
 }: GradientButtonProps) {
   const scale = React.useRef(new Animated.Value(1)).current;
-  const haptic = useHaptic();
 
   const animatedStyle = {
     transform: [{ scale }],
@@ -57,7 +55,6 @@ export function GradientButton({
 
   const handlePress = () => {
     if (!disabled && !loading) {
-      haptic.medium();
       onPress();
     }
   };

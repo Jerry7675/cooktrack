@@ -79,14 +79,14 @@ export default function CashOutModal() {
         <View style={styles.balanceContainer}>
           <Feather name="dollar-sign" size={48} color={COLORS.secondary} />
           <Text style={styles.balanceLabel}>Cash Out Amount</Text>
-          <Text style={styles.balanceValue}>R{balance}</Text>
+          <Text style={styles.balanceValue}>Rs.{balance}</Text>
         </View>
 
         {/* Warning */}
         <View style={styles.warningContainer}>
           <Feather name="alert-triangle" size={16} color={COLORS.danger} />
           <Text style={styles.warningText}>
-            This will reset your balance to R0. Enter verification code to
+            This will reset your balance to Rs. 0 Enter verification code to
             confirm.
           </Text>
         </View>

@@ -1,8 +1,7 @@
 import React, { useEffect } from "react";
 import { StyleSheet, Text, TouchableOpacity } from "react-native";
-import { Animated, Easing } from "react-native";
+import { Animated } from "react-native";
 import { COLORS } from "../../utils/constants";
-import { useHaptic } from "../../hooks/useHaptic";
 import { Feather } from "@expo/vector-icons";
 
 const AnimatedTouchable = Animated.createAnimatedComponent(TouchableOpacity);
@@ -10,6 +9,7 @@ const AnimatedTouchable = Animated.createAnimatedComponent(TouchableOpacity);
 interface DayCellProps {
   date: Date;
   isCooked: boolean;
+  isDelayed?: boolean;
   isToday: boolean;
   isFuture: boolean;
   onPress: () => void;
@@ -18,19 +18,20 @@ interface DayCellProps {
 export function DayCell({
   date,
   isCooked,
+  isDelayed = false,
   isToday,
   isFuture,
   onPress,
 }: DayCellProps) {
   const scale = React.useRef(new Animated.Value(1)).current;
-  const haptic = useHaptic();
+  const dayNumber = date.getDate();
 
   const animatedStyle = {
     transform: [{ scale }],
   };
 
   useEffect(() => {
-    if (isCooked) {
+    if (isCooked || isDelayed) {
       Animated.sequence([
         Animated.spring(scale, {
           toValue: 0.8,
@@ -52,30 +53,11 @@ export function DayCell({
         }),
       ]).start();
     }
-  }, [isCooked, scale]);
+  }, [isCooked, isDelayed, scale]);
 
   const handlePress = () => {
-    if (!isFuture) {
-      haptic.light();
-      Animated.sequence([
-        Animated.spring(scale, {
-          toValue: 0.9,
-          useNativeDriver: true,
-          friction: 5,
-          tension: 80,
-        }),
-        Animated.spring(scale, {
-          toValue: 1,
-          useNativeDriver: true,
-          friction: 5,
-          tension: 80,
-        }),
-      ]).start();
-      onPress();
-    }
+    onPress();
   };
-
-  const dayNumber = date.getDate();
 
   return (
     <AnimatedTouchable
@@ -88,7 +70,8 @@ export function DayCell({
         style={[
           styles.cell,
           isCooked && styles.cookedCell,
-          isToday && !isCooked && styles.todayCell,
+          isDelayed && styles.delayedCell,
+          isToday && !isCooked && !isDelayed && styles.todayCell,
           isFuture && styles.futureCell,
         ]}
       >
@@ -96,8 +79,9 @@ export function DayCell({
           style={[
             styles.dayText,
             isCooked && styles.cookedText,
+            isDelayed && styles.delayedText,
             isFuture && styles.futureText,
-            isToday && !isCooked && styles.todayText,
+            isToday && !isCooked && !isDelayed && styles.todayText,
           ]}
         >
           {dayNumber}
@@ -107,6 +91,14 @@ export function DayCell({
             name="check"
             size={14}
             color={COLORS.textPrimary}
+            style={styles.checkIcon}
+          />
+        )}
+        {isDelayed && !isCooked && (
+          <Feather
+            name="clock"
+            size={14}
+            color={COLORS.secondary}
             style={styles.checkIcon}
           />
         )}
@@ -134,6 +126,10 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
     borderColor: COLORS.primary,
   },
+  delayedCell: {
+    backgroundColor: COLORS.secondary,
+    borderColor: COLORS.secondary,
+  },
   todayCell: {
     borderColor: COLORS.accent,
     borderWidth: 2,
@@ -148,6 +144,9 @@ const styles = StyleSheet.create({
   },
   cookedText: {
     color: COLORS.textPrimary,
+  },
+  delayedText: {
+    color: COLORS.surface,
   },
   todayText: {
     color: COLORS.accent,

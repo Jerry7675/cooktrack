@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { CookEntry } from "../types";
+import { uploadCookEntries, fetchCookEntries } from "../@api/sync";
 import { RATE_PER_COOK } from "../utils/constants";
 import { formatDate, getTodayString, getNextDate } from "../utils/dateHelpers";
 import { calculateBestStreak, calculateStreak } from "../utils/calculations";
@@ -20,7 +21,12 @@ const zustandStorage = {
 
 interface CookStoreState {
   entries: CookEntry[];
-  addCookEntry: (date: string) => void;
+  addCookEntry: (
+    date: string,
+    userId?: string,
+    type?: "normal" | "delayed",
+  ) => Promise<void>;
+  fetchAndSetCookEntries: (userId: string) => Promise<void>;
   removeCookEntry: (date: string) => void;
   isDateCooked: (date: string) => boolean;
   getMonthEntries: (year: number, month: number) => CookEntry[];
@@ -35,7 +41,11 @@ export const useCookStore = create<CookStoreState>()(
     (set, get) => ({
       entries: [],
 
-      addCookEntry: (date: string) => {
+      addCookEntry: async (
+        date: string,
+        userId?: string,
+        type: "normal" | "delayed" = "normal",
+      ) => {
         const exists = get().entries.some((entry) => entry.date === date);
         if (exists) return;
 
@@ -45,6 +55,7 @@ export const useCookStore = create<CookStoreState>()(
           timestamp: Date.now(),
           verified: true,
           amount: RATE_PER_COOK,
+          type,
         };
 
         set((state) => ({
@@ -52,6 +63,29 @@ export const useCookStore = create<CookStoreState>()(
             (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
           ),
         }));
+
+        // Sync to Supabase in background if userId present
+        if (userId) {
+          try {
+            const result = await uploadCookEntries(userId, [newEntry]);
+            console.log("Supabase uploadCookEntries result:", result);
+            if (result.error) {
+              console.error("Supabase uploadCookEntries error:", result.error);
+            }
+          } catch (e) {
+            // Keep local data even if upload fails (offline support)
+            console.warn("Failed to sync cook entry to Supabase:", e);
+          }
+        }
+      },
+
+      fetchAndSetCookEntries: async (userId: string) => {
+        try {
+          const { data } = await fetchCookEntries(userId);
+          if (data) set({ entries: data });
+        } catch (e) {
+          // Optionally handle error
+        }
       },
 
       removeCookEntry: (date: string) => {

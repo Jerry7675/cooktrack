@@ -70,7 +70,7 @@ export default function StatsScreen() {
           />
           <StatBadge
             label="All Time"
-            value={`R${allTimeEarnings}`}
+            value={`Rs.${allTimeEarnings}`}
             icon={
               <Feather name="dollar-sign" size={24} color={COLORS.secondary} />
             }

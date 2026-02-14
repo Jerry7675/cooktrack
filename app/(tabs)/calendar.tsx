@@ -10,6 +10,7 @@ import { useWalletStore } from "../../store/useWalletStore";
 import { useAnimatedEntry } from "../../hooks/useAnimatedEntry";
 import { COLORS } from "../../utils/constants";
 import { getCurrentMonth } from "../../utils/dateHelpers";
+import { useAuthStore } from "../../store/useAuthStore";
 import { calculateMonthCookRate } from "../../utils/calculations";
 
 export default function CalendarScreen() {
@@ -18,21 +19,35 @@ export default function CalendarScreen() {
   const isDateCooked = useCookStore((state) => state.isDateCooked);
   const getMonthEntries = useCookStore((state) => state.getMonthEntries);
   const getMonthlyTotal = useWalletStore((state) => state.getMonthlyTotal);
+  const addCookEntry = useCookStore((state) => state.addCookEntry);
+  const addEarning = useWalletStore((state) => state.addEarning);
+  const ratePerCook = useWalletStore((state) => state.ratePerCook);
+  const user = useAuthStore((state) => state.user);
 
   const card1Style = useAnimatedEntry(0);
   const card2Style = useAnimatedEntry(100);
 
-  const cookedDates = entries.map((entry) => entry.date);
+  // Separate cooked and delayed dates
+  const cookedDates = entries
+    .filter((e) => e.type === "normal")
+    .map((entry) => entry.date);
+  const delayedDates = entries
+    .filter((e) => e.type === "delayed")
+    .map((entry) => entry.date);
 
   const handleDayPress = (date: string) => {
     if (isDateCooked(date)) {
-      // Show a toast or details about the cooked entry
       return;
     }
-    // Open verify cook modal
+    const today = new Date();
+    const pressed = new Date(date);
+    const isDelayed =
+      pressed <
+      new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    // Always require verification, pass delayed flag if past date
     router.push({
       pathname: "/modal/verify-cook",
-      params: { date },
+      params: { date, delayed: isDelayed ? "1" : undefined },
     });
   };
 
@@ -55,7 +70,11 @@ export default function CalendarScreen() {
         <Text style={styles.title}>Calendar</Text>
 
         <Animated.View style={card1Style}>
-          <CookCalendar cookedDates={cookedDates} onDayPress={handleDayPress} />
+          <CookCalendar
+            cookedDates={cookedDates}
+            delayedDates={delayedDates}
+            onDayPress={handleDayPress}
+          />
         </Animated.View>
 
         {/* Monthly Summary */}
@@ -94,17 +113,20 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    padding: 20,
-    gap: 16,
+    padding: 16,
+    paddingBottom: 32,
   },
   title: {
-    fontSize: 32,
+    fontSize: 28,
     fontFamily: "Syne_700Bold",
     color: COLORS.textPrimary,
-    marginBottom: 8,
+    marginBottom: 16,
   },
   summaryCard: {
-    marginTop: 16,
+    marginTop: 24,
+    borderRadius: 16,
+    backgroundColor: COLORS.surface2,
+    padding: 20,
   },
   summaryTitle: {
     fontSize: 18,

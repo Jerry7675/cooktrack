@@ -18,10 +18,15 @@ const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 interface CookCalendarProps {
   cookedDates: string[];
+  delayedDates?: string[];
   onDayPress: (date: string) => void;
 }
 
-export function CookCalendar({ cookedDates, onDayPress }: CookCalendarProps) {
+export function CookCalendar({
+  cookedDates,
+  delayedDates = [],
+  onDayPress,
+}: CookCalendarProps) {
   const currentMonth = getCurrentMonth();
   const [selectedMonth, setSelectedMonth] = useState(currentMonth.month);
   const [selectedYear, setSelectedYear] = useState(currentMonth.year);
@@ -51,8 +56,6 @@ export function CookCalendar({ cookedDates, onDayPress }: CookCalendarProps) {
   return (
     <View style={styles.container}>
       <MonthHeader
-        month={selectedMonth}
-        year={selectedYear}
         monthYearLabel={monthYearLabel}
         onPrevious={handlePrevious}
         onNext={handleNext}
@@ -78,6 +81,7 @@ export function CookCalendar({ cookedDates, onDayPress }: CookCalendarProps) {
         {days.map((day) => {
           const dateString = formatDate(day);
           const isCooked = cookedDates.includes(dateString);
+          const isDelayed = delayedDates.includes(dateString);
           const isToday = dateString === today;
           const isFuture = isFutureDate(dateString);
 
@@ -86,6 +90,7 @@ export function CookCalendar({ cookedDates, onDayPress }: CookCalendarProps) {
               key={dateString}
               date={day}
               isCooked={isCooked}
+              isDelayed={isDelayed}
               isToday={isToday}
               isFuture={isFuture}
               onPress={() => onDayPress(dateString)}

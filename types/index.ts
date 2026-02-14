@@ -4,6 +4,7 @@ export interface CookEntry {
   timestamp: number; // Unix ms
   verified: boolean;
   amount: number; // Calculated at entry: RATE_PER_COOK
+  type: "normal" | "delayed"; // normal = verified today, delayed = marked for past day
 }
 
 export interface Transaction {
